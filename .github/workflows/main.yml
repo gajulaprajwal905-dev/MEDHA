@@ -1,4 +1,4 @@
-name: Build Medha APK
+ name: Build Medha APK
 on:
   push:
     branches: [ main ]
@@ -7,11 +7,14 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: medha_ai
     steps:
       - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          mkdir -p app_src
+          unzip -q "medha-ai (1).zip" -d app_src
+          PROJECT_DIR=$(dirname $(find app_src -name "pubspec.yaml" | head -n 1))
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -20,9 +23,12 @@ jobs:
         with:
           flutter-version: '3.27.4'
           channel: 'stable'
-      - run: flutter pub get
-      - run: flutter build apk --release
+      - name: Build APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          flutter pub get
+          flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: medha-release-apk
-          path: medha_ai/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
